@@ -1,20 +1,69 @@
 import streamlit as st
 import pandas as pd
 import sqlite3
+import base64
 import time
 from groq import Groq
 
-# 1. Կայքի կարգավորումներ և հավելվածի տեսք
+# 1. Կայքի կարգավորումներ
 st.set_page_config(page_title="EcoDrop", page_icon="♻️", layout="centered")
 
-hide_streamlit_style = """
-<style>
-#MainMenu {visibility: hidden;}
-footer {visibility: hidden;}
-header {visibility: hidden;}
-</style>
-"""
-st.markdown(hide_streamlit_style, unsafe_allow_html=True)
+# Ֆոնային նկարը կարդալու և դիզայնը կարգավորելու ֆունկցիա
+def set_bg_image(image_file):
+    with open(image_file, "rb") as f:
+        encoded = base64.b64encode(f.read()).decode()
+    st.markdown(
+        f"""
+        <style>
+        #MainMenu {{visibility: hidden;}}
+        footer {{visibility: hidden;}}
+        header {{visibility: hidden;}}
+
+        /* Ֆոնային նկարի տեղադրում */
+        .stApp {{
+            background-image: url("data:image/png;base64,{encoded}");
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            background-attachment: fixed;
+            color: #1b4332;
+        }}
+
+        /* Տեքստերի և վերնագրերի մուգ կանաչ գույն՝ պարզ ընթեռնելիության համար */
+        h1, h2, h3, p, label, .stMarkdown {{
+            color: #1b4332 !important;
+        }}
+
+        /* Կոճակների սիրուն դիզայն */
+        .stButton>button {{
+            background-color: #2d6a4f;
+            color: white !important;
+            border-radius: 12px;
+            border: none;
+            font-weight: bold;
+            padding: 0.5rem 1rem;
+        }}
+        .stButton>button:hover {{
+            background-color: #1b4332;
+            color: white !important;
+        }}
+
+        /* Մուտքագրման դաշտերի սպիտակ կիսաթափանցիկ ֆոն */
+        .stTextInput>div>div>input {{
+            background-color: rgba(255, 255, 255, 0.85);
+            color: #1b4332;
+            border-radius: 10px;
+        }}
+        </style>
+        """,
+        unsafe_allow_html=True
+    )
+
+# Միացնում ենք ձեր bg.png ֆոնը
+try:
+    set_bg_image("bg.png")
+except FileNotFoundError:
+    pass
 
 # 2. Միացում Groq AI-ին
 client = Groq(api_key=st.secrets["GROQ_API_KEY"])
@@ -200,5 +249,6 @@ else:
                         st.error(f"Սխալ՝ {e}")
             else:
                 st.warning("Խնդրում ենք նախ գրել հարցը:")
+
 
 
