@@ -6,7 +6,7 @@ import time
 from groq import Groq
 
 # 1. Կայքի կարգավորումներ
-st.set_page_config(page_title="EcoDrop", page_icon="♻️", layout="centered")
+st.set_page_config(page_title="PlastIQ", page_icon="♻️", layout="centered")
 
 # Ֆոնային նկարը կարդալու և դիզայնը կարգավորելու ֆունկցիա
 def set_bg_image(image_file):
@@ -69,7 +69,7 @@ except FileNotFoundError:
 client = Groq(api_key=st.secrets["GROQ_API_KEY"])
 
 # 3. Ներքին տվյալների բազայի (SQLite) ստեղծում
-conn = sqlite3.connect('ecodrop.db', check_same_thread=False)
+conn = sqlite3.connect('plastiq.db', check_same_thread=False)
 c = conn.cursor()
 c.execute('''
     CREATE TABLE IF NOT EXISTS users (
@@ -92,7 +92,7 @@ if 'logged_in' not in st.session_state:
 # ՊԱՐՏԱԴԻՐ ՄՈՒՏՔ ԵՎ ԳՐԱՆՑՈՒՄ
 # ==========================================
 if not st.session_state.logged_in:
-    st.title("♻️ EcoDrop")
+    st.title("♻️ PlastIQ")
     st.write("Շարունակելու համար խնդրում ենք մուտք գործել կամ գրանցվել։")
     
     auth_tab1, auth_tab2 = st.tabs(["🔑 Մուտք (Login)", "📝 Գրանցում (Sign Up)"])
@@ -144,7 +144,7 @@ if not st.session_state.logged_in:
 else:
     col_head1, col_head2 = st.columns([3, 1])
     with col_head1:
-        st.title("♻️ EcoDrop")
+        st.title("♻️ PlastIQ")
         st.write(f"Բարի գալուստ, **{st.session_state.fullname}** 👋")
     with col_head2:
         if st.button("Դուրս գալ"):
@@ -206,7 +206,7 @@ else:
                     st.session_state.points -= 60
                     c.execute("UPDATE users SET points=? WHERE username=?", (st.session_state.points, st.session_state.username))
                     conn.commit()
-                    st.success("Պրոմո-կոդ՝ **ECO2026**")
+                    st.success("Պրոմո-կոդ՝ **PLASTIQ2026**")
                 else:
                     st.error("Միավորները չեն բավականացնում։")
                     
@@ -219,36 +219,27 @@ else:
                     conn.commit()
                     st.success("Կարող եք վերցնել մոտակա կետից։")
                 else:
-                    st.error(f"Պակասում է {150 - st.session_state.points} միավոր։")
+                    st.error("Միավորները չեն բավականացնում։")
 
     # --- ԲԱԺԻՆ 4. AI ՕԳՆԱԿԱՆ ---
     with tab4:
-        st.subheader("Հարցրու EcoDrop AI-ին 🌿")
-        user_question = st.text_input("Գրիր հարցդ (օրինակ՝ Ինչպե՞ս տարբերել PET պլաստիկը).")
-        
-        if st.button("Ուղարկել հարցը"):
+        st.subheader("🤖 PlastIQ AI Օգնական")
+        user_question = st.text_input("Հարցրեք պլաստիկի տեսակների կամ վերամշակման մասին...")
+        if st.button("Հարցնել", use_container_width=True):
             if user_question:
-                with st.spinner("AI-ն մտածում է..."):
+                with st.spinner("Մտածում եմ..."):
                     try:
                         chat_completion = client.chat.completions.create(
                             messages=[
-                                {
-                                    "role": "system",
-                                    "content": "Դու EcoDrop էկո-հավելվածի օգնականն ես: Պատասխանիր կարճ, ընկերական և բացառապես գրագետ, մաքուր հայերենով՝ առանց տառասխալների:"
-                                },
-                                {
-                                    "role": "user",
-                                    "content": user_question,
-                                }
+                                {"role": "system", "content": "Դու PlastIQ հարթակի բարեհամբույր AI օգնականն ես։ Պատասխանիր հայերեն՝ պլաստիկի վերամշակման և էկոլոգիայի վերաբերյալ հարցերին։"},
+                                {"role": "user", "content": user_question}
                             ],
-                            model="openai/gpt-oss-120b",
-                            temperature=0.3,
+                            model="llama3-8b-8192",
                         )
-                        st.success(chat_completion.choices[0].message.content)
+                        st.write(chat_completion.choices[0].message.content)
                     except Exception as e:
-                        st.error(f"Սխալ՝ {e}")
-            else:
-                st.warning("Խնդրում ենք նախ գրել հարցը:")
+                        st.error("Առաջացավ տեխնիկական խնդիր AI-ին միանալիս։")
+
 
 
 
