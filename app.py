@@ -195,17 +195,26 @@ else:
         b_col1, b_col2, b_col3 = st.columns(3)
         
         with b_col1:
-            st.image("keychain1.png", use_container_width=True)
+            try:
+                st.image("keychain1.png", use_container_width=True)
+            except Exception:
+                st.info("Նկար 1 (keychain1.png)")
             if st.button("Ընտրել", key="b1", use_container_width=True):
                 st.success("✅ Ընտրված է (Տարբերակ 1)")
 
         with b_col2:
-            st.image("keychain2.png", use_container_width=True)
+            try:
+                st.image("keychain2.png", use_container_width=True)
+            except Exception:
+                st.info("Նկար 2 (keychain2.png)")
             if st.button("Ընտրել", key="b2", use_container_width=True):
                 st.success("✅ Ընտրված է (Տարբերակ 2)")
 
         with b_col3:
-            st.image("keychain3.png", use_container_width=True)
+            try:
+                st.image("keychain3.png", use_container_width=True)
+            except Exception:
+                st.info("Նկար 3 (keychain3.png)")
             if st.button("Ընտրել", key="b3", use_container_width=True):
                 st.success("✅ Ընտրված է (Տարբերակ 3)")
 
@@ -246,14 +255,6 @@ else:
                     st.session_state.points -= 150
                     c.execute("UPDATE users SET points=? WHERE username=?", (st.session_state.points, st.session_state.username))
                     conn.commit()
-                    st.success("Կարող եք վերցնել մոտակա կետից։")
-                else:
-                    st.error("Միավորները չեն բավականացնում։")
-
-    # --- ԲԱԺԻՆ 5. AI ՕԳՆԱԿԱՆ ---
-    with tab5:
-        st.subheader("🤖 PlastIQ AI Օգնական")
-        user_question = st.text_input("Հարցրեք պլաստիկի տեսակների, կափարիչների վերամշակման կամ օդի մաքրության մասին...")
 
 
 
