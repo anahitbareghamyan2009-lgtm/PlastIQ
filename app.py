@@ -3,6 +3,7 @@ import pandas as pd
 import sqlite3
 import base64
 import time
+import os
 from groq import Groq
 
 # 1. Կայքի կարգավորումներ
@@ -187,34 +188,35 @@ else:
                     st.balloons()
                     st.info(f"Հաշվին ավելացավ **+10 միավոր**։ Ընդհանուրը՝ **{st.session_state.points}**")
 
-    # --- ԲԱԺԻՆ 2. ԲՐԵԼՈԿՆԵՐ (ՄԻԱՅՆ ՆԿԱՐՆԵՐՈՎ, ԱՌԱՆՑ ՄԻԱՎՈՐՆԵՐԻ) ---
+    # --- ԲԱԺԻՆ 2. ԲՐԵԼՈԿՆԵՐ (ՄԻԱՅՆ PNG ՆԿԱՐՆԵՐՈՎ) ---
     with tab2:
         st.subheader("♻️ Կափարիչներից պատրաստվող բրելոկներ")
         st.write("Հանձնեք շշերի կափարիչները մեր սարքին և ընտրեք, թե որ տեսքի բրելոկ եք ուզում ստանալ.")
         
+        base_dir = os.path.dirname(os.path.abspath(__file__))
+        png_files = {f.lower(): os.path.join(base_dir, f) for f in os.listdir(base_dir) if f.lower().endswith(".png")}
+
+        def show_png(filename):
+            target = filename.lower()
+            if target in png_files:
+                st.image(png_files[target], use_container_width=True)
+            else:
+                st.info(f"Չգտնվեց՝ {filename}")
+
         b_col1, b_col2, b_col3 = st.columns(3)
         
         with b_col1:
-            try:
-                st.image("keychain1.png", use_container_width=True)
-            except Exception:
-                st.info("Նկար 1 (keychain1.png)")
+            show_png("keychain1.png")
             if st.button("Ընտրել", key="b1", use_container_width=True):
                 st.success("✅ Ընտրված է (Տարբերակ 1)")
 
         with b_col2:
-            try:
-                st.image("keychain2.png", use_container_width=True)
-            except Exception:
-                st.info("Նկար 2 (keychain2.png)")
+            show_png("keychain2.png")
             if st.button("Ընտրել", key="b2", use_container_width=True):
                 st.success("✅ Ընտրված է (Տարբերակ 2)")
 
         with b_col3:
-            try:
-                st.image("keychain3.png", use_container_width=True)
-            except Exception:
-                st.info("Նկար 3 (keychain3.png)")
+            show_png("keychain3.png")
             if st.button("Ընտրել", key="b3", use_container_width=True):
                 st.success("✅ Ընտրված է (Տարբերակ 3)")
 
@@ -226,9 +228,9 @@ else:
             'lon': [44.5152, 44.5126, 44.5035, 44.5140]
         })
         st.map(locations)
-        st.write("🟢 **ԵՊՀ Գլխավոր մասնաշենք** — Ազատ է (30%) | Օդի որակը՝ Լավ")
-        st.write("🟢 **Հանրապետության Հրապարակ** — Ազատ է (45%) | Օդի որակը՝ Միջին")
-        st.write("🟡 **Կասկադ** — Գրեթե լիքն է (80%) | Օդի որակը՝ Լավ")
+        st.write("🟢 **ԵՊՀ Գլխավոր մասնաշենք** — Ազատ է (30%)")
+        st.write("🟢 **Հանրապետության Հրապարակ** — Ազատ է (45%)")
+        st.write("🟡 **Կասկադ** — Գրեթե լիքն է (80%)")
 
     # --- ԲԱԺԻՆ 4. ՄԻԱՎՈՐՆԵՐ ---
     with tab4:
@@ -255,6 +257,8 @@ else:
                     st.session_state.points -= 150
                     c.execute("UPDATE users SET points=? WHERE username=?", (st.session_state.points, st.session_state.username))
                     conn.commit()
+                    st.success("Կարող եք վերցնել մոտակա կետից։")
+                else:
 
 
 
