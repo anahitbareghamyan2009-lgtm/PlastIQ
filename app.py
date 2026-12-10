@@ -20,7 +20,6 @@ def set_bg_image(image_file):
         footer {{visibility: hidden;}}
         header {{visibility: hidden;}}
 
-        /* Ֆոնային նկարի տեղադրում */
         .stApp {{
             background-image: url("data:image/png;base64,{encoded}");
             background-size: cover;
@@ -30,12 +29,10 @@ def set_bg_image(image_file):
             color: #1b4332;
         }}
 
-        /* Տեքստերի և վերնագրերի մուգ կանաչ գույն՝ պարզ ընթեռնելիության համար */
         h1, h2, h3, p, label, .stMarkdown {{
             color: #1b4332 !important;
         }}
 
-        /* Կոճակների սիրուն դիզայն */
         .stButton>button {{
             background-color: #2d6a4f;
             color: white !important;
@@ -49,7 +46,6 @@ def set_bg_image(image_file):
             color: white !important;
         }}
 
-        /* Մուտքագրման դաշտերի սպիտակ կիսաթափանցիկ ֆոն */
         .stTextInput>div>div>input {{
             background-color: rgba(255, 255, 255, 0.85);
             color: #1b4332;
@@ -60,7 +56,6 @@ def set_bg_image(image_file):
         unsafe_allow_html=True
     )
 
-# Միացնում ենք ձեր bg.png ֆոնը
 try:
     set_bg_image("bg.png")
 except FileNotFoundError:
@@ -82,7 +77,6 @@ c.execute('''
 ''')
 conn.commit()
 
-# Հիշողության կարգավորում
 if 'logged_in' not in st.session_state:
     st.session_state.logged_in = False
     st.session_state.username = ""
@@ -259,6 +253,12 @@ else:
                     conn.commit()
                     st.success("Կարող եք վերցնել մոտակա կետից։")
                 else:
+                    st.error("Միավորները չեն բավականացնում։")
+
+    # --- ԲԱԺԻՆ 5. AI ՕԳՆԱԿԱՆ ---
+    with tab5:
+        st.subheader("🤖 PlastIQ AI Օգնական")
+        user_question = st.text_input("Հարցրեք պլաստիկի տեսակների կամ վերամշակման մասին...")
 
 
 
