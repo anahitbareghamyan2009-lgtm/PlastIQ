@@ -67,6 +67,8 @@ c.execute('''
         points INTEGER
     )
 ''')
+# Մշտական հաշիվ, որ սերվերի թարմացումից հետո էլ չկորչի
+c.execute("INSERT OR IGNORE INTO users VALUES ('anahit', '1234', 'Անահիտ Բարեղամյան', 120)")
 conn.commit()
 
 if 'logged_in' not in st.session_state:
@@ -75,6 +77,17 @@ if 'logged_in' not in st.session_state:
     st.session_state.fullname = ""
     st.session_state.points = 0
 
+# Եթե URL-ում պահպանված է օգտանունը, ավտոմատ մուտք գործել
+saved_user = st.query_params.get("user", None)
+if not st.session_state.logged_in and saved_user:
+    c.execute("SELECT username, fullname, points FROM users WHERE username=?", (saved_user,))
+    row = c.fetchone()
+    if row:
+        st.session_state.logged_in = True
+        st.session_state.username = row[0]
+        st.session_state.fullname = row[1]
+        st.session_state.points = row[2]
+
 if not st.session_state.logged_in:
     st.title("♻️ PlastIQ")
     st.write("Շարունակելու համար խնդրում ենք մուտք գործել կամ գրանցվել։")
@@ -82,41 +95,51 @@ if not st.session_state.logged_in:
     auth_tab1, auth_tab2 = st.tabs(["🔑 Մուտք (Login)", "📝 Գրանցում (Sign Up)"])
     
     with auth_tab1:
-        login_user = st.text_input("Օգտանուն (Username)", key="login_u")
-        login_pass = st.text_input("Գաղտնաբառ", type="password", key="login_p")
-        if st.button("Մուտք գործել", use_container_width=True):
-            c.execute("SELECT username, password, fullname, points FROM users WHERE username=? AND password=?", (login_user, login_pass))
-            user = c.fetchone()
-            if user:
-                st.session_state.logged_in = True
-                st.session_state.username = user[0]
-                st.session_state.fullname = user[2]
-                st.session_state.points = user[3]
-                st.rerun()
-            else:
-                st.error("❌ Սխալ օգտանուն կամ գաղտնաբառ։")
+        with st.form("login_form"):
+            login_user = st.text_input("Օգտանուն (Username)")
+            login_pass = st.text_input("Գաղտնաբառ", type="password")
+            remember_me = st.checkbox("Հիշել ինձ այս սարքում", value=True)
+            submitted = st.form_submit_button("Մուտք գործել", use_container_width=True)
+            
+            if submitted:
+                c.execute("SELECT username, password, fullname, points FROM users WHERE username=? AND password=?", (login_user, login_pass))
+                user = c.fetchone()
+                if user:
+                    st.session_state.logged_in = True
+                    st.session_state.username = user[0]
+                    st.session_state.fullname = user[2]
+                    st.session_state.points = user[3]
+                    if remember_me:
+                        st.query_params["user"] = user[0]
+                    st.rerun()
+                else:
+                    st.error("❌ Սխալ օգտանուն կամ գաղտնաբառ։")
 
     with auth_tab2:
-        new_fullname = st.text_input("Անուն Ազգանուն", placeholder="Օրինակ՝ Արամ Սարգսյան")
-        new_user = st.text_input("Ընտրեք օգտանուն (Username)", placeholder="aram2026")
-        new_pass = st.text_input("Ստեղծեք գաղտնաբառ", type="password")
-        if st.button("Գրանցվել և ստանալ 50 բոնուս միավոր 🎁", use_container_width=True):
-            if new_fullname and new_user and new_pass:
-                c.execute("SELECT username FROM users WHERE username=?", (new_user,))
-                if c.fetchone():
-                    st.warning("⚠️ Այս օգտանունը արդեն զբաղված է։")
+        with st.form("signup_form"):
+            new_fullname = st.text_input("Անուն Ազգանուն", placeholder="Օրինակ՝ Արամ Սարգսյան")
+            new_user = st.text_input("Ընտրեք օգտանուն (Username)", placeholder="aram2026")
+            new_pass = st.text_input("Ստեղծեք գաղտնաբառ", type="password")
+            reg_submitted = st.form_submit_button("Գրանցվել և ստանալ 50 բոնուս միավոր 🎁", use_container_width=True)
+            
+            if reg_submitted:
+                if new_fullname and new_user and new_pass:
+                    c.execute("SELECT username FROM users WHERE username=?", (new_user,))
+                    if c.fetchone():
+                        st.warning("⚠️ Այս օգտանունը արդեն զբաղված է։")
+                    else:
+                        c.execute("INSERT INTO users (username, password, fullname, points) VALUES (?, ?, ?, ?)", (new_user, new_pass, new_fullname, 50))
+                        conn.commit()
+                        st.session_state.logged_in = True
+                        st.session_state.username = new_user
+                        st.session_state.fullname = new_fullname
+                        st.session_state.points = 50
+                        st.query_params["user"] = new_user
+                        st.success("🎉 Գրանցումը հաջողվեց։")
+                        time.sleep(1)
+                        st.rerun()
                 else:
-                    c.execute("INSERT INTO users (username, password, fullname, points) VALUES (?, ?, ?, ?)", (new_user, new_pass, new_fullname, 50))
-                    conn.commit()
-                    st.session_state.logged_in = True
-                    st.session_state.username = new_user
-                    st.session_state.fullname = new_fullname
-                    st.session_state.points = 50
-                    st.success("🎉 Գրանցումը հաջողվեց։")
-                    time.sleep(1)
-                    st.rerun()
-            else:
-                st.warning("Խնդրում ենք լրացնել բոլոր դաշտերը։")
+                    st.warning("Խնդրում ենք լրացնել բոլոր դաշտերը։")
 
 else:
     col_head1, col_head2 = st.columns([3, 1])
@@ -126,6 +149,7 @@ else:
     with col_head2:
         if st.button("Դուրս գալ"):
             st.session_state.logged_in = False
+            st.query_params.clear()
             st.rerun()
 
     tab1, tab2, tab3, tab4, tab5 = st.tabs([
@@ -174,7 +198,7 @@ else:
                     all_images.append(os.path.join(root, f))
 
         if len(all_images) == 0:
-            st.error("GitHub-ում դեռ նկար չկա վերբեռնված (բացի bg.png-ից)։ Մտեք GitHub -> Add file -> Upload files և գցեք նկարները։")
+            st.error("GitHub-ում դեռ նկար չկա վերբեռնված (բացի bg.png-ից)։")
         else:
             b_cols = st.columns(3)
             for idx, img_path in enumerate(all_images[:3]):
@@ -217,26 +241,7 @@ else:
                     c.execute("UPDATE users SET points=? WHERE username=?", (st.session_state.points, st.session_state.username))
                     conn.commit()
                     st.success("Կարող եք վերցնել մոտակա կետից։")
-                else:
-                    st.error("Միավորները չեն բավականացնում։")
 
-    with tab5:
-        st.subheader("🤖 PlastIQ AI Օգնական")
-        user_question = st.text_input("Հարցրեք պլաստիկի տեսակների կամ վերամշակման մասին...")
-        if st.button("Հարցնել", use_container_width=True):
-            if user_question:
-                with st.spinner("Մտածում եմ..."):
-                    try:
-                        chat_completion = client.chat.completions.create(
-                            messages=[
-                                {"role": "system", "content": "Դու PlastIQ հարթակի բարեհամբույր AI օգնականն ես։ Պատասխանիր հայերեն՝ պլաստիկ շշերի (PET) և կափարիչների (HDPE) վերամշակման վերաբերյալ հարցերին։"},
-                                {"role": "user", "content": user_question}
-                            ],
-                            model="llama-3.1-8b-instant",
-                        )
-                        st.write(chat_completion.choices[0].message.content)
-                    except Exception as e:
-                        st.error(f"Տեխնիկական խնդիր. {e}")
 
 
 
