@@ -182,37 +182,29 @@ else:
                     st.balloons()
                     st.info(f"Հաշվին ավելացավ **+10 միավոր**։ Ընդհանուրը՝ **{st.session_state.points}**")
 
-    # --- ԲԱԺԻՆ 2. ԲՐԵԼՈԿՆԵՐ (ՄԻԱՅՆ PNG ՆԿԱՐՆԵՐՈՎ) ---
+    # --- ԲԱԺԻՆ 2. ԲՐԵԼՈԿՆԵՐ (ԱՎՏՈՄԱՏ ԳՏՆՈՒՄ Է ԲՈԼՈՐ ՆԿԱՐՆԵՐԸ) ---
     with tab2:
         st.subheader("♻️ Կափարիչներից պատրաստվող բրելոկներ")
         st.write("Հանձնեք շշերի կափարիչները մեր սարքին և ընտրեք, թե որ տեսքի բրելոկ եք ուզում ստանալ.")
         
         base_dir = os.path.dirname(os.path.abspath(__file__))
-        png_files = {f.lower(): os.path.join(base_dir, f) for f in os.listdir(base_dir) if f.lower().endswith(".png")}
+        all_images = []
+        for root, dirs, files in os.walk(base_dir):
+            if ".git" in root:
+                continue
+            for f in sorted(files):
+                if f.lower().endswith((".png", ".jpg", ".jpeg", ".webp")) and f.lower() != "bg.png":
+                    all_images.append(os.path.join(root, f))
 
-        def show_png(filename):
-            target = filename.lower()
-            if target in png_files:
-                st.image(png_files[target], use_container_width=True)
-            else:
-                st.info(f"Չգտնվեց՝ {filename}")
-
-        b_col1, b_col2, b_col3 = st.columns(3)
-        
-        with b_col1:
-            show_png("keychain1.png")
-            if st.button("Ընտրել", key="b1", use_container_width=True):
-                st.success("✅ Ընտրված է (Տարբերակ 1)")
-
-        with b_col2:
-            show_png("keychain2.png")
-            if st.button("Ընտրել", key="b2", use_container_width=True):
-                st.success("✅ Ընտրված է (Տարբերակ 2)")
-
-        with b_col3:
-            show_png("keychain3.png")
-            if st.button("Ընտրել", key="b3", use_container_width=True):
-                st.success("✅ Ընտրված է (Տարբերակ 3)")
+        if len(all_images) == 0:
+            st.error("GitHub-ում դեռ նկար չկա վերբեռնված (բացի bg.png-ից)։ Մտեք GitHub -> Add file -> Upload files և գցեք նկարները։")
+        else:
+            b_cols = st.columns(3)
+            for idx, img_path in enumerate(all_images[:3]):
+                with b_cols[idx]:
+                    st.image(img_path, use_container_width=True)
+                    if st.button("Ընտրել", key=f"b_{idx}", use_container_width=True):
+                        st.success(f"✅ Ընտրված է (Տարբերակ {idx + 1})")
 
     # --- ԲԱԺԻՆ 3. ՔԱՐՏԵԶ ---
     with tab3:
@@ -259,6 +251,10 @@ else:
     with tab5:
         st.subheader("🤖 PlastIQ AI Օգնական")
         user_question = st.text_input("Հարցրեք պլաստիկի տեսակների կամ վերամշակման մասին...")
+        if st.button("Հարցնել", use_container_width=True):
+            if user_question:
+                with st.spinner("Մտածում եմ..."):
+
 
 
 
