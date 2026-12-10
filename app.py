@@ -97,7 +97,6 @@ if not st.session_state.logged_in:
     
     auth_tab1, auth_tab2 = st.tabs(["🔑 Մուտք (Login)", "📝 Գրանցում (Sign Up)"])
     
-    # --- ՄՈՒՏՔ ---
     with auth_tab1:
         login_user = st.text_input("Օգտանուն (Username)", key="login_u")
         login_pass = st.text_input("Գաղտնաբառ", type="password", key="login_p")
@@ -114,7 +113,6 @@ if not st.session_state.logged_in:
             else:
                 st.error("❌ Սխալ օգտանուն կամ գաղտնաբառ։")
 
-    # --- ԳՐԱՆՑՈՒՄ ---
     with auth_tab2:
         new_fullname = st.text_input("Անուն Ազգանուն", placeholder="Օրինակ՝ Արամ Սարգսյան")
         new_user = st.text_input("Ընտրեք օգտանուն (Username)", placeholder="aram2026")
@@ -151,94 +149,112 @@ else:
             st.session_state.logged_in = False
             st.rerun()
 
-    tab1, tab2, tab3, tab4 = st.tabs([
+    tab1, tab2, tab3, tab4, tab5 = st.tabs([
         "📷 Սկանավորել", 
+        "🔑 Բրելոկներ",
         "📍 Քարտեզ", 
         "🏆 Միավորներ", 
         "🤖 AI Օգնական"
     ])
 
-    # --- ԲԱԺԻՆ 1. ՏԵՍԱԽՑԻԿ ---
+    # --- ԲԱԺԻՆ 1. ՏԵՍԱԽՑԻԿ (ՇՇԵՐ ԵՎ ԿԱՓԱՐԻՉՆԵՐ) ---
     with tab1:
         st.subheader("Քայլ 1. Աղբամանի QR կոդը հաստատված է ✅")
         st.caption("Գտնվելու վայրը՝ ԵՊՀ Գլխավոր մասնաշենք (GPS հաստատված)")
         
-        photo = st.camera_input("Լուսանկարիր պլաստիկ շիշը")
+        item_type = st.radio(
+            "Ի՞նչ եք հանձնում վերամշակման.",
+            ["🍼 Պլաստիկ շիշ (PET) — +10 միավոր", "🔴 Շշի կափարիչներ (HDPE) — +15 միավոր (Բրելոկների հումք)"]
+        )
+        
+        photo = st.camera_input("Լուսանկարիր պլաստիկը կամ կափարիչները")
         if photo is None:
             photo = st.file_uploader("Կամ ընտրիր նկար հեռախոսից", type=["jpg", "png", "jpeg"])
 
         if photo is not None:
             if st.button("🔍 Ստուգել և գցել աղբամանը", use_container_width=True):
-                with st.spinner('AI-ն վերլուծում է շիշը...'):
+                with st.spinner('AI-ն վերլուծում է պլաստիկի տեսակը...'):
                     time.sleep(2)
                 
-                st.session_state.points += 10
+                if "կափարիչներ" in item_type:
+                    st.session_state.points += 15
+                    msg = "🎉 AI-ն ճանաչեց՝ **Պլաստիկ կափարիչներ (HDPE)** — կուղարկվեն բրելոկների սարքին։"
+                    pts = "+15 միավոր"
+                else:
+                    st.session_state.points += 10
+                    msg = "🎉 AI-ն ճանաչեց՝ **0.5լ Պլաստիկ շիշ (PET)**"
+                    pts = "+10 միավոր"
+
                 c.execute("UPDATE users SET points=? WHERE username=?", (st.session_state.points, st.session_state.username))
                 conn.commit()
                 
-                st.success("🎉 AI-ն ճանաչեց՝ **0.5լ Պլաստիկ շիշ (PET)**")
+                st.success(msg)
                 st.balloons()
-                st.info(f"Հաշվին ավելացավ **+10 միավոր**։ Ընդհանուրը՝ **{st.session_state.points}**")
+                st.info(f"Հաշվին ավելացավ **{pts}**։ Ընդհանուրը՝ **{st.session_state.points}**")
 
-    # --- ԲԱԺԻՆ 2. ՔԱՐՏԵԶ ---
+    # --- ԲԱԺԻՆ 2. ԲՐԵԼՈԿՆԵՐ ԿԱՓԱՐԻՉՆԵՐԻՑ ---
     with tab2:
-        st.subheader("Երևանի խելացի աղբամանները")
-        locations = pd.DataFrame({
-            'lat': [40.1872, 40.1776, 40.1924, 40.1811],
-            'lon': [44.5152, 44.5126, 44.5035, 44.5140]
-        })
-        st.map(locations)
-        st.write("🟢 **ԵՊՀ Գլխավոր մասնաշենք** — Ազատ է (30%)")
-        st.write("🟢 **Հանրապետության Հրապարակ** — Ազատ է (45%)")
-        st.write("🟡 **Կասկադ** — Գրեթե լիքն է (80%)")
-
-    # --- ԲԱԺԻՆ 3. ՄԻԱՎՈՐՆԵՐ ---
-    with tab3:
-        st.metric(label="Ձեր ընթացիկ հաշիվը", value=f"{st.session_state.points} միավոր")
-        st.markdown("---")
-        st.subheader("🎁 Փոխանակել միավորները")
+        st.subheader("♻️ Վերամշակված կափարիչներից պատրաստված բրելոկներ")
+        st.write("Ձեր հանձնած կափարիչները (HDPE) մեր հատուկ սարքի միջոցով հալեցվում են և ստանում այս ֆիգուրկաների տեսքը։ Ընտրեք ձեր նախընտրածը՝ միավորներով ստանալու համար։")
+        st.info(f"Ձեր ընթացիկ միավորները՝ **{st.session_state.points}**")
         
-        col1, col2 = st.columns(2)
-        with col1:
-            st.write("☕ **Անվճար սուրճ** (60 միավոր)")
-            if st.button("Ստանալ սուրճ"):
-                if st.session_state.points >= 60:
-                    st.session_state.points -= 60
+        b_col1, b_col2, b_col3 = st.columns(3)
+        
+        # Բրելոկ 1
+        with b_col1:
+            try:
+                st.image("keychain1.png", use_container_width=True)
+            except:
+                st.markdown("### 🏔️")
+            st.write("**Արարատ ֆիգուրկա**")
+            st.caption("Պահանջվում է՝ 10 կափարիչ | Արժեքը՝ 40 միավոր")
+            if st.button("Պատվիրել (40 մ.)", key="b1", use_container_width=True):
+                if st.session_state.points >= 40:
+                    st.session_state.points -= 40
                     c.execute("UPDATE users SET points=? WHERE username=?", (st.session_state.points, st.session_state.username))
                     conn.commit()
-                    st.success("Պրոմո-կոդ՝ **PLASTIQ2026**")
-                else:
-                    st.error("Միավորները չեն բավականացնում։")
-                    
-        with col2:
-            st.write("🛍️ **Էկո-պայուսակ** (150 միավոր)")
-            if st.button("Ստանալ պայուսակ"):
-                if st.session_state.points >= 150:
-                    st.session_state.points -= 150
-                    c.execute("UPDATE users SET points=? WHERE username=?", (st.session_state.points, st.session_state.username))
-                    conn.commit()
-                    st.success("Կարող եք վերցնել մոտակա կետից։")
+                    st.success("✅ Պատվերն ընդունված է։ Կոդ՝ **KEY-01**")
                 else:
                     st.error("Միավորները չեն բավականացնում։")
 
-    # --- ԲԱԺԻՆ 4. AI ՕԳՆԱԿԱՆ ---
-    with tab4:
-        st.subheader("🤖 PlastIQ AI Օգնական")
-        user_question = st.text_input("Հարցրեք պլաստիկի տեսակների կամ վերամշակման մասին...")
-        if st.button("Հարցնել", use_container_width=True):
-            if user_question:
-                with st.spinner("Մտածում եմ..."):
-                    try:
-                        chat_completion = client.chat.completions.create(
-                            messages=[
-                                {"role": "system", "content": "Դու PlastIQ հարթակի բարեհամբույր AI օգնականն ես։ Պատասխանիր հայերեն՝ պլաստիկի վերամշակման և էկոլոգիայի վերաբերյալ հարցերին։"},
-                                {"role": "user", "content": user_question}
-                            ],
-                            model="llama3-8b-8192",
-                        )
-                        st.write(chat_completion.choices[0].message.content)
-                    except Exception as e:
-                        st.error("Առաջացավ տեխնիկական խնդիր AI-ին միանալիս։")
+        # Բրելոկ 2
+        with b_col2:
+            try:
+                st.image("keychain2.png", use_container_width=True)
+            except:
+                st.markdown("### 🌱")
+            st.write("**Էկո Տերև**")
+            st.caption("Պահանջվում է՝ 8 կափարիչ | Արժեքը՝ 35 միավոր")
+            if st.button("Պատվիրել (35 մ.)", key="b2", use_container_width=True):
+                if st.session_state.points >= 35:
+                    st.session_state.points -= 35
+                    c.execute("UPDATE users SET points=? WHERE username=?", (st.session_state.points, st.session_state.username))
+                    conn.commit()
+                    st.success("✅ Պատվերն ընդունված է։ Կոդ՝ **KEY-02**")
+                else:
+                    st.error("Միավորները չեն բավականացնում։")
+
+        # Բրելոկ 3
+        with b_col3:
+            try:
+                st.image("keychain3.png", use_container_width=True)
+            except:
+                st.markdown("### 🐾")
+            st.write("**Թաթիկ ֆիգուրկա**")
+            st.caption("Պահանջվում է՝ 12 կափարիչ | Արժեքը՝ 50 միավոր")
+            if st.button("Պատվիրել (50 մ.)", key="b3", use_container_width=True):
+                if st.session_state.points >= 50:
+                    st.session_state.points -= 50
+                    c.execute("UPDATE users SET points=? WHERE username=?", (st.session_state.points, st.session_state.username))
+                    conn.commit()
+                    st.success("✅ Պատվերն ընդունված է։ Կոդ՝ **KEY-03**")
+                else:
+                    st.error("Միավորները չեն բավականացնում։")
+
+    # --- ԲԱԺԻՆ 3. ՔԱՐՏԵԶ ---
+    with tab3:
+        st.subheader("Երևանի խելացի աղբամանները")
+
 
 
 
