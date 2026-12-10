@@ -6,10 +6,8 @@ import time
 import os
 from groq import Groq
 
-# 1. Կայքի կարգավորումներ
 st.set_page_config(page_title="PlastIQ", page_icon="♻️", layout="centered")
 
-# Ֆոնային նկարը կարդալու և դիզայնը կարգավորելու ֆունկցիա
 def set_bg_image(image_file):
     with open(image_file, "rb") as f:
         encoded = base64.b64encode(f.read()).decode()
@@ -19,7 +17,6 @@ def set_bg_image(image_file):
         #MainMenu {{visibility: hidden;}}
         footer {{visibility: hidden;}}
         header {{visibility: hidden;}}
-
         .stApp {{
             background-image: url("data:image/png;base64,{encoded}");
             background-size: cover;
@@ -28,11 +25,9 @@ def set_bg_image(image_file):
             background-attachment: fixed;
             color: #1b4332;
         }}
-
         h1, h2, h3, p, label, .stMarkdown {{
             color: #1b4332 !important;
         }}
-
         .stButton>button {{
             background-color: #2d6a4f;
             color: white !important;
@@ -45,7 +40,6 @@ def set_bg_image(image_file):
             background-color: #1b4332;
             color: white !important;
         }}
-
         .stTextInput>div>div>input {{
             background-color: rgba(255, 255, 255, 0.85);
             color: #1b4332;
@@ -61,10 +55,8 @@ try:
 except FileNotFoundError:
     pass
 
-# 2. Միացում Groq AI-ին
 client = Groq(api_key=st.secrets["GROQ_API_KEY"])
 
-# 3. Ներքին տվյալների բազայի (SQLite) ստեղծում
 conn = sqlite3.connect('plastiq.db', check_same_thread=False)
 c = conn.cursor()
 c.execute('''
@@ -83,9 +75,6 @@ if 'logged_in' not in st.session_state:
     st.session_state.fullname = ""
     st.session_state.points = 0
 
-# ==========================================
-# ՊԱՐՏԱԴԻՐ ՄՈՒՏՔ ԵՎ ԳՐԱՆՑՈՒՄ
-# ==========================================
 if not st.session_state.logged_in:
     st.title("♻️ PlastIQ")
     st.write("Շարունակելու համար խնդրում ենք մուտք գործել կամ գրանցվել։")
@@ -95,7 +84,6 @@ if not st.session_state.logged_in:
     with auth_tab1:
         login_user = st.text_input("Օգտանուն (Username)", key="login_u")
         login_pass = st.text_input("Գաղտնաբառ", type="password", key="login_p")
-        
         if st.button("Մուտք գործել", use_container_width=True):
             c.execute("SELECT username, password, fullname, points FROM users WHERE username=? AND password=?", (login_user, login_pass))
             user = c.fetchone()
@@ -112,12 +100,11 @@ if not st.session_state.logged_in:
         new_fullname = st.text_input("Անուն Ազգանուն", placeholder="Օրինակ՝ Արամ Սարգսյան")
         new_user = st.text_input("Ընտրեք օգտանուն (Username)", placeholder="aram2026")
         new_pass = st.text_input("Ստեղծեք գաղտնաբառ", type="password")
-        
         if st.button("Գրանցվել և ստանալ 50 բոնուս միավոր 🎁", use_container_width=True):
             if new_fullname and new_user and new_pass:
                 c.execute("SELECT username FROM users WHERE username=?", (new_user,))
                 if c.fetchone():
-                    st.warning("⚠️ Այս օգտանունը արդեն զբաղված է։ Ընտրեք մեկ ուրիշը։")
+                    st.warning("⚠️ Այս օգտանունը արդեն զբաղված է։")
                 else:
                     c.execute("INSERT INTO users (username, password, fullname, points) VALUES (?, ?, ?, ?)", (new_user, new_pass, new_fullname, 50))
                     conn.commit()
@@ -131,9 +118,6 @@ if not st.session_state.logged_in:
             else:
                 st.warning("Խնդրում ենք լրացնել բոլոր դաշտերը։")
 
-# ==========================================
-# ՀԻՄՆԱԿԱՆ ՀԱՎԵԼՎԱԾԸ (Միայն գրանցվելուց հետո)
-# ==========================================
 else:
     col_head1, col_head2 = st.columns([3, 1])
     with col_head1:
@@ -152,25 +136,20 @@ else:
         "🤖 AI Օգնական"
     ])
 
-    # --- ԲԱԺԻՆ 1. ՏԵՍԱԽՑԻԿ (ՇՇԵՐ ԵՎ ԿԱՓԱՐԻՉՆԵՐ) ---
     with tab1:
         st.subheader("Քայլ 1. Աղբամանի QR կոդը հաստատված է ✅")
         st.caption("Գտնվելու վայրը՝ ԵՊՀ Գլխավոր մասնաշենք (GPS հաստատված)")
-        
         item_type = st.radio(
             "Ի՞նչ եք հանձնում վերամշակման.",
             ["🍼 Պլաստիկ շիշ (PET) — +10 միավոր", "🔴 Շշի կափարիչներ (HDPE) — Բրելոկների պատրաստման համար"]
         )
-        
         photo = st.camera_input("Լուսանկարիր պլաստիկը կամ կափարիչները")
         if photo is None:
             photo = st.file_uploader("Կամ ընտրիր նկար հեռախոսից", type=["jpg", "png", "jpeg"])
-
         if photo is not None:
             if st.button("🔍 Ստուգել և գցել աղբամանը", use_container_width=True):
                 with st.spinner('AI-ն վերլուծում է պլաստիկի տեսակը...'):
                     time.sleep(2)
-                
                 if "կափարիչներ" in item_type:
                     st.success("🎉 AI-ն ճանաչեց՝ **Պլաստիկ կափարիչներ (HDPE)** — կարող եք ընտրել բրելոկի ձևը «🔑 Բրելոկներ» բաժնում։")
                     st.balloons()
@@ -182,11 +161,9 @@ else:
                     st.balloons()
                     st.info(f"Հաշվին ավելացավ **+10 միավոր**։ Ընդհանուրը՝ **{st.session_state.points}**")
 
-    # --- ԲԱԺԻՆ 2. ԲՐԵԼՈԿՆԵՐ (ԱՎՏՈՄԱՏ ԳՏՆՈՒՄ Է ԲՈԼՈՐ ՆԿԱՐՆԵՐԸ) ---
     with tab2:
         st.subheader("♻️ Կափարիչներից պատրաստվող բրելոկներ")
         st.write("Հանձնեք շշերի կափարիչները մեր սարքին և ընտրեք, թե որ տեսքի բրելոկ եք ուզում ստանալ.")
-        
         base_dir = os.path.dirname(os.path.abspath(__file__))
         all_images = []
         for root, dirs, files in os.walk(base_dir):
@@ -206,7 +183,6 @@ else:
                     if st.button("Ընտրել", key=f"b_{idx}", use_container_width=True):
                         st.success(f"✅ Ընտրված է (Տարբերակ {idx + 1})")
 
-    # --- ԲԱԺԻՆ 3. ՔԱՐՏԵԶ ---
     with tab3:
         st.subheader("Երևանի խելացի աղբամանները")
         locations = pd.DataFrame({
@@ -218,12 +194,10 @@ else:
         st.write("🟢 **Հանրապետության Հրապարակ** — Ազատ է (45%)")
         st.write("🟡 **Կասկադ** — Գրեթե լիքն է (80%)")
 
-    # --- ԲԱԺԻՆ 4. ՄԻԱՎՈՐՆԵՐ ---
     with tab4:
         st.metric(label="Ձեր ընթացիկ հաշիվը", value=f"{st.session_state.points} միավոր")
         st.markdown("---")
         st.subheader("🎁 Փոխանակել միավորները")
-        
         col1, col2 = st.columns(2)
         with col1:
             st.write("☕ **Անվճար սուրճ** (60 միավոր)")
@@ -235,7 +209,6 @@ else:
                     st.success("Պրոմո-կոդ՝ **PLASTIQ2026**")
                 else:
                     st.error("Միավորները չեն բավականացնում։")
-                    
         with col2:
             st.write("🛍️ **Էկո-պայուսակ** (150 միավոր)")
             if st.button("Ստանալ պայուսակ"):
@@ -247,13 +220,24 @@ else:
                 else:
                     st.error("Միավորները չեն բավականացնում։")
 
-    # --- ԲԱԺԻՆ 5. AI ՕԳՆԱԿԱՆ ---
     with tab5:
         st.subheader("🤖 PlastIQ AI Օգնական")
         user_question = st.text_input("Հարցրեք պլաստիկի տեսակների կամ վերամշակման մասին...")
         if st.button("Հարցնել", use_container_width=True):
             if user_question:
                 with st.spinner("Մտածում եմ..."):
+                    try:
+                        chat_completion = client.chat.completions.create(
+                            messages=[
+                                {"role": "system", "content": "Դու PlastIQ հարթակի բարեհամբույր AI օգնականն ես։ Պատասխանիր հայերեն՝ պլաստիկ շշերի (PET) և կափարիչների (HDPE) վերամշակման վերաբերյալ հարցերին։"},
+                                {"role": "user", "content": user_question}
+                            ],
+                            model="llama-3.1-8b-instant",
+                        )
+                        st.write(chat_completion.choices[0].message.content)
+                    except Exception as e:
+                        st.error(f"Տեխնիկական խնդիր. {e}")
+
 
 
 
